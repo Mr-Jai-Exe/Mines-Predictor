@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mines Predictor</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="assets/images/icon.png" type="image/png">
+</head>
+
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2>Prediction Settings</h2>
+            <div class="game-mode">
+                <h3>Game Mode</h3>
+                <button id="regularMode" class="active">Regular</button>
+                <button id="autoMode">Auto Play</button>
+            </div>
+            <div class="mine-settings">
+                <h3>Number of Mines</h3>
+                <div class="mine-selector">
+                    <button class="mine-btn" data-mines="2">2</button>
+                    <button class="mine-btn" data-mines="3">3</button>
+                    <button class="mine-btn" data-mines="4">4</button>
+                    <button class="mine-btn" data-mines="5">5</button>
+                    <button class="mine-btn" data-mines="10">10</button>
+                    <button class="mine-btn" data-mines="15">15</button>
+                    <button class="mine-btn" data-mines="20">20</button>
+                </div>
+            </div>
+            <div id="roundSelector" class="round-selector" style="display: none;">
+                <h3>Number of Rounds</h3>
+                <div class="round-buttons">
+                    <button class="round-btn" data-rounds="5">5</button>
+                    <button class="round-btn" data-rounds="10">10</button>
+                    <button class="round-btn" data-rounds="25">25</button>
+                </div>
+            </div>
+            <button id="startPrediction" class="start-btn">Start Prediction</button>
+        </div>
+        <div class="game-board">
+            <div class="grid-container" id="gameGrid"></div>
+            <div class="result-buttons">
+                <button id="winButton" class="result-btn win-btn">Win</button>
+                <button id="loseButton" class="result-btn lose-btn">Lose</button>
+            </div>
+            <div id="mineInput" class="mine-input" style="display: none;">
+                <h3>Enter Mine Positions (comma-separated numbers 0-24)</h3>
+                <input type="text" id="minePositions" placeholder="e.g., 1,5,12,18,24">
+                <button id="submitMines" class="submit-btn">Submit</button>
+            </div>
+            <div id="resultMessage" class="result-message"></div>
+            <div id="patternInfo" class="pattern-info"></div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
