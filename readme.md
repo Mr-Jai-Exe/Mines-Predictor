@@ -104,7 +104,7 @@ A simulation system that predicts mine positions in a 5x5 grid game, similar to 
    git clone [repository-url]
 
    # Navigate to project directory
-   cd gems-mines-predictor
+   cd Mines-Predictor
 
    # Open index.html in your browser
    ```
