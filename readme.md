@@ -14,7 +14,7 @@ A simulation system that predicts mine positions in a 5x5 grid game, similar to 
 
 ## Features
 
-### Regular Mode
+### Core Features
 - **Mine Count Selection**: Choose between 2 to 20 mines
 - **Pattern Prediction**: System predicts mine positions using various algorithms
 - **Pattern Learning**: Learns from successful and failed predictions
@@ -23,18 +23,6 @@ A simulation system that predicts mine positions in a 5x5 grid game, similar to 
   - Cluster-based patterns
   - Sequence-based patterns
   - Hybrid pattern combinations
-
-### Auto Play Mode
-- **Round Selection**: Choose between 5, 10, or 25 rounds
-- **Betting System**: 
-  - Select bet positions before each round
-  - Visual feedback for selected positions
-  - Clear indication of safe zones
-- **Round Management**:
-  - Multiple round display
-  - Individual round results
-  - Win/Lose tracking
-  - Overall win rate calculation
 
 ### Pattern Learning System
 - **Success Tracking**: Records successful patterns
@@ -50,10 +38,7 @@ A simulation system that predicts mine positions in a 5x5 grid game, similar to 
 - **Interactive Grid**: 5x5 grid display
 - **Visual Feedback**:
   - Mine positions (red)
-  - Bet positions (blue)
   - Win/Lose indicators
-- **Mode Selection**: Toggle between Regular and Auto Play modes
-- **Round Management**: Easy navigation between rounds
 - **Result Display**: Clear win/lose indicators and statistics
 
 ## Technical Details
@@ -116,7 +101,7 @@ A simulation system that predicts mine positions in a 5x5 grid game, similar to 
 
 ## Usage Guide
 
-### Regular Mode
+### Basic Usage
 1. **Starting a Prediction**:
    - Select number of mines (2-20)
    - Click "Start Prediction"
@@ -129,29 +114,11 @@ A simulation system that predicts mine positions in a 5x5 grid game, similar to 
    - Stores successful patterns
    - Generates variations
 
-### Auto Play Mode
-1. **Setting Up**:
-   - Select number of rounds (5, 10, 25)
-   - Choose number of mines
-   - Place initial bets
-
-2. **Round Management**:
-   - View predictions for each round
-   - Track results
-   - Continue or reset
-   - Analyze win rate
-
-3. **Pattern Analysis**:
-   - View successful patterns
-   - Check pattern variations
-   - Monitor success rates
-   - Track algorithm performance
-
 ## System Architecture
 
 ### Frontend Components
 - **Grid System**: 5x5 interactive grid
-- **Control Panel**: Mode selection and settings
+- **Control Panel**: Settings and controls
 - **Result Display**: Win/lose indicators
 - **Statistics Panel**: Performance metrics
 
