@@ -25,6 +25,7 @@ class GemsAndMinesPredictor {
         this.patternVariations = new Map(); // Store variations for each successful pattern
         this.variationCount = 3; // Number of variations to generate for each successful pattern
         this.previousMineCount = this.numberOfMines; // Track previous mine count
+        this.mineCountSelected = false; // Add this new property
 
         this.initializeElements();
         this.attachEventListeners();
@@ -78,6 +79,7 @@ class GemsAndMinesPredictor {
         event.target.classList.add('active');
         this.numberOfMines = newMineCount;
         this.previousMineCount = newMineCount;
+        this.mineCountSelected = true; // Set to true when mine count is selected
     }
 
     resetForNewMineCount(newMineCount) {
@@ -122,6 +124,11 @@ class GemsAndMinesPredictor {
     }
 
     startPrediction() {
+        if (!this.mineCountSelected) {
+            this.showWarning('Please select number of mines first');
+            return;
+        }
+
         this.predictionActive = true;
         this.createGrid();
 
