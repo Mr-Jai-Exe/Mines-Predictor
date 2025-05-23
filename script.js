@@ -45,8 +45,20 @@ class GemsAndMinesPredictor {
 
     attachEventListeners() {
         this.startButton.addEventListener('click', () => this.startPrediction());
-        this.winButton.addEventListener('click', () => this.handleWin());
-        this.loseButton.addEventListener('click', () => this.handleLose());
+        this.winButton.addEventListener('click', () => {
+            if (!this.predictionActive) {
+                this.showWarning('Please start a prediction first');
+                return;
+            }
+            this.handleWin();
+        });
+        this.loseButton.addEventListener('click', () => {
+            if (!this.predictionActive) {
+                this.showWarning('Please start a prediction first');
+                return;
+            }
+            this.handleLose();
+        });
         this.submitMinesButton.addEventListener('click', () => this.submitActualMines());
         this.mineButtons.forEach(btn => {
             btn.addEventListener('click', (e) => this.setMineCount(e));
@@ -1027,6 +1039,26 @@ class GemsAndMinesPredictor {
 
         // Fall back to algorithm-based prediction if no variations available
         return this.patternAlgorithms[this.currentAlgorithm]();
+    }
+
+    showWarning(message) {
+        const warningDiv = document.createElement('div');
+        warningDiv.className = 'warning-message';
+        warningDiv.textContent = message;
+
+        // Remove any existing warning
+        const existingWarning = document.querySelector('.warning-message');
+        if (existingWarning) {
+            existingWarning.remove();
+        }
+
+        // Add new warning
+        this.gameGrid.parentNode.insertBefore(warningDiv, this.gameGrid.nextSibling);
+
+        // Remove warning after 2 seconds
+        setTimeout(() => {
+            warningDiv.remove();
+        }, 2000);
     }
 }
 

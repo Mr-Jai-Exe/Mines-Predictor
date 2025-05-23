@@ -11,7 +11,7 @@
 
 <body>
     <div class="container">
-        <div class="sidebar">
+        <div class="sidebar left-sidebar">
             <h2>Prediction Settings</h2>
             <div class="mine-settings">
                 <h3>Number of Mines</h3>
@@ -29,14 +29,17 @@
         </div>
         <div class="game-board">
             <div class="grid-container" id="gameGrid"></div>
-            <div class="result-buttons">
-                <button id="winButton" class="result-btn win-btn">Win</button>
-                <button id="loseButton" class="result-btn lose-btn">Lose</button>
-            </div>
             <div id="mineInput" class="mine-input" style="display: none;">
                 <h3>Enter Mine Positions (comma-separated numbers 0-24)</h3>
                 <input type="text" id="minePositions" placeholder="e.g., 1,5,12,18,24">
                 <button id="submitMines" class="submit-btn">Submit</button>
+            </div>
+        </div>
+        <div class="sidebar right-sidebar">
+            <h2>Result Controls</h2>
+            <div class="result-buttons">
+                <button id="winButton" class="result-btn win-btn">Win</button>
+                <button id="loseButton" class="result-btn lose-btn">Lose</button>
             </div>
             <div id="resultMessage" class="result-message"></div>
             <div id="patternInfo" class="pattern-info"></div>
