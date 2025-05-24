@@ -26,6 +26,17 @@ class GemsAndMinesPredictor {
         this.variationCount = 3; // Number of variations to generate for each successful pattern
         this.previousMineCount = this.numberOfMines; // Track previous mine count
         this.mineCountSelected = false; // Add this new property
+        this.patternWeights = new Map(); // Store pattern weights
+        this.confidenceThreshold = 0.7; // Minimum confidence for predictions
+
+        // Add new properties for advanced prediction
+        this.patternDatabase = new Map(); // Store all observed patterns
+        this.probabilityMatrix = Array(25).fill().map(() => Array(25).fill(0)); // 5x5 grid probability matrix
+        this.patternConfidence = new Map(); // Store confidence scores for patterns
+        this.learningRate = 0.1; // Rate at which the system learns from new data
+        this.minConfidenceThreshold = 0.8; // Minimum confidence for predictions
+        this.patternMemory = []; // Store recent patterns for quick access
+        this.successfulPredictions = new Map(); // Store successful predictions
 
         this.initializeElements();
         this.attachEventListeners();
@@ -339,8 +350,16 @@ class GemsAndMinesPredictor {
     }
 
     handleWin() {
-        // Store the successful pattern and generate variations
+        this.analyzeAdvancedPatterns(this.predictedMines);
         this.storeSuccessfulPattern(this.predictedMines);
+
+        // Update success rates
+        const patternKey = this.predictedMines.sort().join(',');
+        const patternData = this.patternDatabase.get(patternKey);
+        if (patternData) {
+            patternData.success++;
+            this.calculatePatternConfidence(this.predictedMines);
+        }
 
         this.resultMessage.textContent = 'Prediction Successful! Generating variations...';
         this.resultMessage.className = 'result-message win';
@@ -521,6 +540,12 @@ class GemsAndMinesPredictor {
     }
 
     handleLose() {
+        // Learn from the actual mine positions
+        this.analyzeAdvancedPatterns(this.selectedMines);
+
+        // Update probability matrix with negative reinforcement
+        this.updateProbabilityMatrixWithFailure(this.predictedMines);
+
         this.resultMessage.textContent = `Prediction Failed. Select exactly ${this.numberOfMines} mine positions.`;
         this.resultMessage.className = 'result-message lose';
 
@@ -1065,6 +1090,320 @@ class GemsAndMinesPredictor {
         // Remove warning after 2 seconds
         setTimeout(() => {
             warningDiv.remove();
+        }, 2000);
+    }
+
+    // Add new method for pattern weight analysis
+    analyzePatternWeights() {
+        const recentPatterns = this.getRecentPatterns(10);
+        const weights = new Map();
+
+        recentPatterns.forEach(pattern => {
+            const key = pattern.join('');
+            const weight = weights.get(key) || 0;
+            weights.set(key, weight + 1);
+        });
+
+        this.patternWeights = weights;
+    }
+
+    // Enhanced pattern matching
+    findMatchingPatterns(currentPattern) {
+        const matches = [];
+        const patternStr = currentPattern.join('');
+
+        // Check for exact matches with weights
+        for (const [pattern, weight] of this.patternWeights) {
+            if (pattern.startsWith(patternStr)) {
+                matches.push({
+                    pattern: pattern.split('').map(Number),
+                    weight: weight,
+                    confidence: weight / this.patternWeights.size
+                });
+            }
+        }
+
+        // Sort by confidence
+        return matches.sort((a, b) => b.confidence - a.confidence);
+    }
+
+    // Enhanced prediction method
+    predictNextMines() {
+        if (this.patterns.length < 3) {
+            return this.generateInitialPrediction();
+        }
+
+        const predictions = this.generatePredictions();
+        const bestPrediction = this.selectBestPrediction(predictions);
+
+        if (bestPrediction.confidence >= this.minConfidenceThreshold) {
+            return bestPrediction;
+        }
+
+        return this.generateFallbackPrediction();
+    }
+
+    generatePredictions() {
+        const predictions = [];
+
+        // Generate predictions based on pattern database
+        this.patternDatabase.forEach((data, patternKey) => {
+            if (data.confidence >= this.minConfidenceThreshold) {
+                const pattern = patternKey.split(',').map(Number);
+                predictions.push({
+                    mines: pattern,
+                    confidence: data.confidence,
+                    source: 'pattern_database'
+                });
+            }
+        });
+
+        // Generate predictions based on probability matrix
+        const probabilityBasedPrediction = this.generateProbabilityBasedPrediction();
+        if (probabilityBasedPrediction) {
+            predictions.push(probabilityBasedPrediction);
+        }
+
+        return predictions;
+    }
+
+    generateProbabilityBasedPrediction() {
+        const probabilities = [];
+
+        // Calculate probabilities for each cell
+        for (let i = 0; i < this.gridSize * this.gridSize; i++) {
+            const row = Math.floor(i / this.gridSize);
+            const col = i % this.gridSize;
+            probabilities.push({
+                position: i,
+                probability: this.probabilityMatrix[row][col]
+            });
+        }
+
+        // Sort by probability and select top positions
+        probabilities.sort((a, b) => b.probability - a.probability);
+        const selectedPositions = probabilities
+            .slice(0, this.numberOfMines)
+            .map(p => p.position);
+
+        return {
+            mines: selectedPositions,
+            confidence: this.calculateProbabilityConfidence(probabilities),
+            source: 'probability_matrix'
+        };
+    }
+
+    calculateProbabilityConfidence(probabilities) {
+        const selectedProbs = probabilities
+            .slice(0, this.numberOfMines)
+            .map(p => p.probability);
+
+        return selectedProbs.reduce((sum, prob) => sum + prob, 0) / this.numberOfMines;
+    }
+
+    selectBestPrediction(predictions) {
+        if (predictions.length === 0) {
+            return this.generateFallbackPrediction();
+        }
+
+        // Sort predictions by confidence
+        predictions.sort((a, b) => b.confidence - a.confidence);
+
+        // Apply additional filters
+        const filteredPredictions = predictions.filter(pred =>
+            this.isValidPrediction(pred.mines) &&
+            this.hasMinimumConfidence(pred.confidence)
+        );
+
+        return filteredPredictions[0] || this.generateFallbackPrediction();
+    }
+
+    isValidPrediction(mines) {
+        // Check if prediction follows known patterns
+        const patternKey = mines.sort().join(',');
+        return this.patternDatabase.has(patternKey) ||
+            this.isValidVariation(mines);
+    }
+
+    isValidVariation(mines) {
+        // Check if prediction is a valid variation of known patterns
+        return Array.from(this.patternDatabase.values())
+            .some(data => Array.from(data.variations)
+                .some(variation => this.areArraysEqual(
+                    variation.split(',').map(Number),
+                    mines
+                ))
+            );
+    }
+
+    hasMinimumConfidence(confidence) {
+        return confidence >= this.minConfidenceThreshold;
+    }
+
+    generateFallbackPrediction() {
+        // Use hybrid approach when no confident predictions are available
+        const hybridPrediction = {
+            mines: this.generateHybridPattern(),
+            confidence: 0.5,
+            source: 'hybrid'
+        };
+
+        return hybridPrediction;
+    }
+
+    updateProbabilityMatrixWithFailure(predictedMines) {
+        predictedMines.forEach(pos => {
+            const row = Math.floor(pos / this.gridSize);
+            const col = pos % this.gridSize;
+            this.probabilityMatrix[row][col] -= this.learningRate;
+        });
+    }
+
+    // Add new method for advanced pattern analysis
+    analyzeAdvancedPatterns(actualMines) {
+        // Update probability matrix
+        this.updateProbabilityMatrix(actualMines);
+
+        // Update pattern database
+        this.updatePatternDatabase(actualMines);
+
+        // Calculate pattern confidence
+        this.calculatePatternConfidence(actualMines);
+
+        // Update pattern memory
+        this.updatePatternMemory(actualMines);
+    }
+
+    updateProbabilityMatrix(mines) {
+        // Update probabilities based on actual mine positions
+        mines.forEach(pos => {
+            const row = Math.floor(pos / this.gridSize);
+            const col = pos % this.gridSize;
+
+            // Update probabilities for adjacent cells
+            for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                    const newRow = row + i;
+                    const newCol = col + j;
+
+                    if (newRow >= 0 && newRow < this.gridSize &&
+                        newCol >= 0 && newCol < this.gridSize) {
+                        const index = newRow * this.gridSize + newCol;
+                        this.probabilityMatrix[row][col] += this.learningRate;
+                    }
+                }
+            }
+        });
+    }
+
+    updatePatternDatabase(mines) {
+        const patternKey = mines.sort().join(',');
+        const patternData = this.patternDatabase.get(patternKey) || {
+            count: 0,
+            success: 0,
+            variations: new Set(),
+            lastSeen: Date.now()
+        };
+
+        patternData.count++;
+        patternData.lastSeen = Date.now();
+
+        // Generate and store variations
+        const variations = this.generatePatternVariations(mines);
+        variations.forEach(variation => {
+            patternData.variations.add(variation.join(','));
+        });
+
+        this.patternDatabase.set(patternKey, patternData);
+    }
+
+    calculatePatternConfidence(mines) {
+        const patternKey = mines.sort().join(',');
+        const patternData = this.patternDatabase.get(patternKey);
+
+        if (patternData) {
+            const timeWeight = this.calculateTimeWeight(patternData.lastSeen);
+            const frequencyWeight = patternData.count / this.patterns.length;
+            const successWeight = patternData.success / patternData.count;
+
+            const confidence = (timeWeight * 0.3 + frequencyWeight * 0.4 + successWeight * 0.3);
+            this.patternConfidence.set(patternKey, confidence);
+        }
+    }
+
+    calculateTimeWeight(lastSeen) {
+        const now = Date.now();
+        const hoursSinceLastSeen = (now - lastSeen) / (1000 * 60 * 60);
+        return Math.exp(-hoursSinceLastSeen / 24); // Exponential decay over 24 hours
+    }
+
+    // Update the handleLose method to include learning from failures
+    handleLose() {
+        // Learn from the actual mine positions
+        this.analyzeAdvancedPatterns(this.selectedMines);
+
+        // Update probability matrix with negative reinforcement
+        this.updateProbabilityMatrixWithFailure(this.predictedMines);
+
+        this.resultMessage.textContent = `Prediction Failed. Select exactly ${this.numberOfMines} mine positions.`;
+        this.resultMessage.className = 'result-message lose';
+
+        // Make grid cells clickable
+        document.querySelectorAll('.grid-cell').forEach(cell => {
+            cell.classList.add('clickable');
+            cell.addEventListener('click', (e) => this.handleMineSelection(e));
+        });
+
+        // Add submit button for mine positions
+        const submitButton = document.createElement('button');
+        submitButton.id = 'submitMineSelection';
+        submitButton.className = 'submit-btn';
+        submitButton.textContent = `Select ${this.numberOfMines} mines`;
+        submitButton.disabled = true;
+        submitButton.addEventListener('click', () => this.submitSelectedMines());
+
+        // Remove old submit button if it exists
+        const oldSubmit = document.getElementById('submitMineSelection');
+        if (oldSubmit) oldSubmit.remove();
+
+        this.gameGrid.parentNode.insertBefore(submitButton, this.gameGrid.nextSibling);
+
+        // Initialize selected mines with predicted mines
+        this.selectedMines = new Set(this.predictedMines);
+
+        // Update submit button state
+        this.updateSubmitButtonState();
+    }
+
+    updateProbabilityMatrixWithFailure(predictedMines) {
+        predictedMines.forEach(pos => {
+            const row = Math.floor(pos / this.gridSize);
+            const col = pos % this.gridSize;
+            this.probabilityMatrix[row][col] -= this.learningRate;
+        });
+    }
+
+    // Update the handleWin method to include advanced pattern analysis
+    handleWin() {
+        this.analyzeAdvancedPatterns(this.predictedMines);
+        this.storeSuccessfulPattern(this.predictedMines);
+
+        // Update success rates
+        const patternKey = this.predictedMines.sort().join(',');
+        const patternData = this.patternDatabase.get(patternKey);
+        if (patternData) {
+            patternData.success++;
+            this.calculatePatternConfidence(this.predictedMines);
+        }
+
+        this.resultMessage.textContent = 'Prediction Successful! Generating variations...';
+        this.resultMessage.className = 'result-message win';
+
+        // Generate and display variations
+        this.generateAndDisplayVariations();
+
+        setTimeout(() => {
+            this.startPrediction();
         }, 2000);
     }
 }
